@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Meridian Health Supplies — Weekly Ops Board</title>
+<style>
+  :root{
+    --navy:#1A3A5C; --navy-dark:#102843; --gold:#C9A24B; --cream:#FAF7F0;
+    --paper:#FFFFFF; --grey:#5F6368; --line:#E4DFD3;
+    --urgent:#C0392B; --medium:#C9A24B; --low:#5E8C61;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--cream); font-family:Arial,Helvetica,sans-serif; color:#26241F;
+    min-height:100vh;
+  }
+  .topbar{
+    background:var(--navy); color:#fff; padding:22px 32px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom:4px solid var(--gold);
+  }
+  .topbar h1{
+    font-family:Georgia,'Times New Roman',serif; font-weight:600; font-size:24px; margin:0; letter-spacing:.2px;
+  }
+  .topbar .sub{font-size:12.5px; color:#C9D4DF; margin-top:3px; letter-spacing:.3px;}
+  .topbar .meta{text-align:right; font-size:12px; color:#C9D4DF;}
+  .meta b{color:#fff; font-size:18px; display:block; font-family:Georgia,'Times New Roman',serif;}
+
+  .board{
+    display:flex; gap:22px; padding:28px 32px; align-items:flex-start; overflow-x:auto;
+  }
+  .col{
+    background:var(--paper); border-radius:10px; width:320px; flex-shrink:0;
+    box-shadow:0 1px 3px rgba(20,20,10,.07); border:1px solid var(--line);
+  }
+  .col-head{
+    padding:16px 18px 12px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between;
+  }
+  .col-head .label{font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--navy);}
+  .col-head .count{
+    background:var(--cream); color:var(--navy); font-size:12px; font-weight:700; border-radius:20px; padding:2px 10px;
+    border:1px solid var(--line);
+  }
+  .col-body{padding:14px; min-height:120px;}
+  .col[data-key="todo"] .col-head{border-top:4px solid #9AA6B2; border-radius:10px 10px 0 0;}
+  .col[data-key="doing"] .col-head{border-top:4px solid var(--gold); border-radius:10px 10px 0 0;}
+  .col[data-key="done"] .col-head{border-top:4px solid var(--low); border-radius:10px 10px 0 0;}
+
+  .card{
+    background:#fff; border:1px solid var(--line); border-left:4px solid var(--medium); border-radius:7px;
+    padding:13px 14px; margin-bottom:11px; box-shadow:0 1px 2px rgba(20,20,10,.05); transition:box-shadow .15s, transform .15s;
+  }
+  .card:hover{ box-shadow:0 4px 14px rgba(20,20,10,.10); transform:translateY(-1px); }
+  .card.urgent{border-left-color:var(--urgent);}
+  .card.medium{border-left-color:var(--medium);}
+  .card.low{border-left-color:var(--low);}
+  .card.done-card{opacity:.72;}
+  .card.done-card .title{ text-decoration:line-through; color:#8b8b85; }
+
+  .tag-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;}
+  .tag{
+    font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:2px 8px; border-radius:4px;
+  }
+  .tag.clients{background:#E8F0FE;color:#1A56DB;}
+  .tag.finance{background:#FCE8E6;color:#A50E0E;}
+  .tag.hr{background:#FEF7E0;color:#A66A00;}
+  .tag.reports{background:#E6F4EA;color:#0B6E2C;}
+  .tag.templates{background:#F3E8FD;color:#7A2EBD;}
+  .priority-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .priority-dot.urgent{background:var(--urgent);}
+  .priority-dot.medium{background:var(--medium);}
+  .priority-dot.low{background:var(--low);}
+
+  .title{font-size:14px; font-weight:600; line-height:1.35; margin-bottom:9px; color:#26241F;}
+  .card-foot{display:flex; align-items:center; justify-content:space-between; margin-top:10px;}
+  .due{font-size:11.5px; color:var(--grey);}
+  .due.overdue{color:var(--urgent); font-weight:700;}
+  .avatar{
+    width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:10.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center; font-family:Arial,Helvetica,sans-serif;
+  }
+  .card-actions{display:flex; gap:6px; margin-top:10px; border-top:1px dashed var(--line); padding-top:9px;}
+  .card-actions button{
+    flex:1; font-size:11px; font-weight:600; border:1px solid var(--line); background:var(--cream); color:var(--navy);
+    border-radius:5px; padding:5px 0; cursor:pointer; font-family:Arial,Helvetica,sans-serif;
+  }
+  .card-actions button:hover{background:#fff; border-color:var(--navy);}
+  .card-actions button:disabled{opacity:.35; cursor:not-allowed;}
+  .card-actions .del{color:var(--urgent); flex:0 0 26px;}
+
+  .add-form{padding:10px 14px 16px;}
+  .add-form input, .add-form select{
+    width:100%; font-family:Arial,Helvetica,sans-serif; font-size:12.5px; padding:8px 10px; margin-bottom:7px;
+    border:1px solid var(--line); border-radius:6px; background:#fff;
+  }
+  .add-form .row2{display:flex; gap:7px;}
+  .add-form .row2 > *{flex:1;}
+  .add-btn{
+    width:100%; background:var(--navy); color:#fff; border:none; padding:9px 0; border-radius:6px; font-weight:600;
+    font-size:12.5px; cursor:pointer; font-family:Arial,Helvetica,sans-serif;
+  }
+  .add-btn:hover{background:var(--navy-dark);}
+  .empty{color:#A8A398; font-size:12.5px; text-align:center; padding:18px 6px; font-style:italic;}
+
+  .legend{
+    display:flex; gap:18px; padding:0 32px 18px; font-size:11.5px; color:var(--grey); flex-wrap:wrap;
+  }
+  .legend span{display:flex; align-items:center; gap:6px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Weekly Ops Board</h1>
+    <div class="sub">MERIDIAN HEALTH SUPPLIES &nbsp;·&nbsp; Admin &amp; Client Operations &nbsp;·&nbsp; Week of June 23</div>
+  </div>
+  <div class="meta">Open tasks<b id="openCount">0</b></div>
+</div>
+
+<div class="legend">
+  <span><span class="priority-dot urgent"></span> Urgent</span>
+  <span><span class="priority-dot medium"></span> Medium</span>
+  <span><span class="priority-dot low"></span> Low</span>
+  <span style="margin-left:auto;">Cards persist for this session only (demo board)</span>
+</div>
+
+<div class="board" id="board"></div>
+
+<script>
+const COLUMNS = [
+  {key:"todo", label:"To Do"},
+  {key:"doing", label:"In Progress"},
+  {key:"done", label:"Completed"}
+];
+
+let tasks = [
+  {id:1, title:"Renew Adaeze Pharmacy Ltd contract before expiry", tag:"clients", priority:"urgent", due:"Jun 25", assignee:"TO", col:"todo"},
+  {id:2, title:"Reconcile May expense receipts against bank statement", tag:"finance", priority:"medium", due:"Jun 27", assignee:"CE", col:"todo"},
+  {id:3, title:"Post Q2 board presentation to 04_Reports folder", tag:"reports", priority:"low", due:"Jun 30", assignee:"DA", col:"todo"},
+  {id:4, title:"Screen 6 new CVs for Admin Officer role", tag:"hr", priority:"medium", due:"Jun 26", assignee:"BL", col:"todo"},
+  {id:5, title:"Draft June payroll sheet for review", tag:"hr", priority:"urgent", due:"Jun 24", assignee:"CE", col:"doing"},
+  {id:6, title:"Update client list with Northbridge Clinics renewal terms", tag:"clients", priority:"medium", due:"Jun 25", assignee:"TO", col:"doing"},
+  {id:7, title:"Rebuild proposal template with new pricing tiers", tag:"templates", priority:"low", due:"Jun 28", assignee:"DA", col:"doing"},
+  {id:8, title:"Migrate Finance folder to new naming convention", tag:"finance", priority:"low", due:"Jun 20", assignee:"DA", col:"done"},
+  {id:9, title:"Send signed offer letter to new hire", tag:"hr", priority:"medium", due:"Jun 19", assignee:"CE", col:"done"},
+  {id:10, title:"Compile May monthly sales report", tag:"reports", priority:"urgent", due:"Jun 18", assignee:"TO", col:"done"},
+];
+let nextId = 11;
+
+function render(){
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  let openCount = 0;
+  COLUMNS.forEach((c, ci) => {
+    const colTasks = tasks.filter(t => t.col === c.key);
+    if (c.key !== "done") openCount += colTasks.length;
+    const colEl = document.createElement("div");
+    colEl.className = "col"; colEl.dataset.key = c.key;
+    colEl.innerHTML = `
+      <div class="col-head">
+        <span class="label">${c.label}</span>
+        <span class="count">${colTasks.length}</span>
+      </div>
+      <div class="col-body" id="body-${c.key}"></div>
+      ${c.key === "todo" ? `
+      <div class="add-form">
+        <input type="text" id="newTitle" placeholder="New task title..." />
+        <div class="row2">
+          <select id="newTag">
+            <option value="clients">Clients</option>
+            <option value="finance">Finance</option>
+            <option value="hr">HR</option>
+            <option value="reports">Reports</option>
+            <option value="templates">Templates</option>
+          </select>
+          <select id="newPriority">
+            <option value="urgent">Urgent</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="row2">
+          <input type="text" id="newDue" placeholder="Due (e.g. Jun 30)" />
+          <input type="text" id="newAssignee" placeholder="Initials" maxlength="2" />
+        </div>
+        <button class="add-btn" onclick="addTask()">+ Add task</button>
+      </div>` : ``}
+    `;
+    board.appendChild(colEl);
+
+    const body = colEl.querySelector(`#body-${c.key}`);
+    if (colTasks.length === 0) {
+      body.innerHTML = `<div class="empty">No tasks here</div>`;
+    } else {
+      colTasks.forEach(t => body.appendChild(renderCard(t, ci)));
+    }
+  });
+  document.getElementById("openCount").textContent = openCount;
+}
+
+function renderCard(t, colIndex){
+  const div = document.createElement("div");
+  div.className = `card ${t.priority} ${t.col === "done" ? "done-card" : ""}`;
+  const canLeft = colIndex > 0;
+  const canRight = colIndex < COLUMNS.length - 1;
+  div.innerHTML = `
+    <div class="tag-row">
+      <span class="tag ${t.tag}">${t.tag}</span>
+      <span class="priority-dot ${t.priority}" title="${t.priority} priority"></span>
+    </div>
+    <div class="title">${t.title}</div>
+    <div class="card-foot">
+      <span class="due ${isOverdue(t.due) && t.col !== 'done' ? 'overdue' : ''}">${t.col === 'done' ? 'Done' : 'Due ' + t.due}</span>
+      <span class="avatar">${t.assignee}</span>
+    </div>
+    <div class="card-actions">
+      <button onclick="moveTask(${t.id}, -1)" ${!canLeft ? "disabled" : ""}>&larr; Back</button>
+      <button onclick="moveTask(${t.id}, 1)" ${!canRight ? "disabled" : ""}>Forward &rarr;</button>
+      <button class="del" onclick="deleteTask(${t.id})" title="Delete">&times;</button>
+    </div>
+  `;
+  return div;
+}
+
+function isOverdue(due){
+  return false; // demo data has fixed dates; logic placeholder for a real deployment
+}
+
+function moveTask(id, dir){
+  const t = tasks.find(x => x.id === id);
+  const idx = COLUMNS.findIndex(c => c.key === t.col);
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= COLUMNS.length) return;
+  t.col = COLUMNS[newIdx].key;
+  render();
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t => t.id !== id);
+  render();
+}
+
+function addTask(){
+  const title = document.getElementById("newTitle").value.trim();
+  if (!title) return;
+  const tag = document.getElementById("newTag").value;
+  const priority = document.getElementById("newPriority").value;
+  const due = document.getElementById("newDue").value.trim() || "TBD";
+  const assignee = (document.getElementById("newAssignee").value.trim() || "—").toUpperCase();
+  tasks.push({id: nextId++, title, tag, priority, due, assignee, col:"todo"});
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
